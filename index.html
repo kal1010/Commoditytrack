@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050810">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CommodiTrack">
+<meta name="description" content="Real-time commodity supply tracker with AI analysis">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>CommodiTrack — Supply Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#050810;--s1:#080c18;--s2:#0c1220;--s3:#101828;
+  --border:#162040;--border2:#1e2d50;
+  --text:#c8d4f0;--muted:#3a4868;--muted2:#6878a8;
+  --white:#e8eef8;--red:#ff3d5a;--orange:#ff7a30;
+  --yellow:#ffc94a;--green:#00e090;--blue:#3d8eff;
+  --purple:#a78bfa;--teal:#00d4c8;--pink:#ff6b9d;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Outfit',sans-serif;
+  background-image:
+    radial-gradient(ellipse 80% 40% at 20% -10%,rgba(61,142,255,.05),transparent),
+    radial-gradient(ellipse 60% 40% at 80% 110%,rgba(0,224,144,.04),transparent);
+}
+
+/* ══ INSTALL BANNER ══════════════════════════ */
+#install-banner{
+  display:none;position:fixed;bottom:calc(20px + var(--safe-bottom));
+  left:50%;transform:translateX(-50%);
+  background:linear-gradient(135deg,var(--s3),var(--s2));
+  border:1px solid var(--border2);border-radius:14px;
+  padding:14px 20px;box-shadow:0 16px 48px rgba(0,0,0,.6);
+  z-index:1000;width:calc(100% - 32px);max-width:480px;
+  animation:slideUp .35s ease;
+}
+@keyframes slideUp{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.install-content{display:flex;align-items:center;gap:14px}
+.install-icon{font-size:32px}
+.install-text h3{font-size:14px;font-weight:700;color:var(--white)}
+.install-text p{font-size:11px;color:var(--muted2);margin-top:2px}
+.install-actions{display:flex;gap:8px;margin-top:10px}
+.btn-install{
+  flex:1;padding:9px 16px;background:var(--green);color:#050810;
+  border:none;border-radius:8px;font-family:'Outfit',sans-serif;
+  font-size:13px;font-weight:700;cursor:pointer;
+}
+.btn-dismiss{
+  padding:9px 14px;background:var(--s3);color:var(--muted2);
+  border:1px solid var(--border);border-radius:8px;
+  font-family:'Outfit',sans-serif;font-size:13px;cursor:pointer;
+}
+
+/* ══ TOPBAR ══════════════════════════════════ */
+.topbar{
+  padding:calc(12px + var(--safe-top)) 16px 12px;
+  border-bottom:1px solid var(--border);
+  background:rgba(5,8,16,.95);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:50;
+}
+.topbar-left{display:flex;align-items:center;gap:10px}
+.app-logo{font-size:15px;font-weight:800;letter-spacing:-.3px;color:var(--white)}
+.app-logo em{color:var(--green);font-style:normal}
+.live-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 8px var(--green);animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.icon-btn{
+  width:34px;height:34px;border-radius:8px;border:1px solid var(--border);
+  background:var(--s2);color:var(--muted2);font-size:15px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:all .15s;
+}
+.icon-btn:hover,.icon-btn:active{background:var(--s3);color:var(--white);border-color:var(--border2)}
+.icon-btn.active{background:rgba(61,142,255,.15);color:var(--blue);border-color:rgba(61,142,255,.3)}
+.clock{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted2)}
+
+/* ══ MAIN SHELL ══════════════════════════════ */
+.shell{
+  display:flex;height:calc(100vh - 57px - var(--safe-top));
+  overflow:hidden;
+}
+
+/* ══ SIDEBAR ═════════════════════════════════ */
+.sidebar{
+  width:180px;flex-shrink:0;border-right:1px solid var(--border);
+  overflow-y:auto;background:var(--s1);
+  padding-bottom:calc(20px + var(--safe-bottom));
+}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+@media(max-width:600px){
+  .sidebar{width:56px}
+  .sb-text,.sb-section-label{display:none}
+  .sb-item{padding:10px;justify-content:center}
+}
+.sb-section{margin-bottom:2px}
+.sb-section-label{
+  font-family:'JetBrains Mono',monospace;font-size:8px;
+  letter-spacing:2px;text-transform:uppercase;color:var(--muted);
+  padding:10px 12px 5px;
+}
+.sb-item{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 12px;cursor:pointer;border-left:2px solid transparent;
+  transition:all .12s;position:relative;
+}
+.sb-item:hover{background:var(--s2)}
+.sb-item.active{background:rgba(61,142,255,.07);border-left-color:var(--blue)}
+.sb-emoji{font-size:16px;flex-shrink:0;width:20px;text-align:center}
+.sb-text{flex:1;min-width:0}
+.sb-name{font-size:11px;font-weight:600;color:var(--white);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-chg{font-family:'JetBrains Mono',monospace;font-size:9px;margin-top:1px}
+.sb-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-left:auto}
+.dot-tight{background:var(--red);box-shadow:0 0 5px var(--red)}
+.dot-watch{background:var(--yellow);box-shadow:0 0 5px var(--yellow)}
+.dot-normal{background:var(--green);box-shadow:0 0 5px var(--green)}
+.dot-load{background:var(--muted);animation:pulse 1.5s infinite}
+
+/* ══ CONTENT ═════════════════════════════════ */
+.content{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  padding-bottom:calc(20px + var(--safe-bottom));
+}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ══ SETTINGS PANEL ══════════════════════════ */
+.settings-panel{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;
+  display:flex;align-items:flex-end;justify-content:center;
+  padding:0 0 var(--safe-bottom);
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+.settings-panel.open{opacity:1;pointer-events:all}
+.settings-sheet{
+  background:var(--s2);border:1px solid var(--border2);
+  border-radius:20px 20px 0 0;width:100%;max-width:520px;
+  padding:20px 20px calc(20px + var(--safe-bottom));
+  transform:translateY(30px);transition:transform .3s ease;
+  max-height:80vh;overflow-y:auto;
+}
+.settings-panel.open .settings-sheet{transform:translateY(0)}
+.sheet-handle{
+  width:40px;height:4px;border-radius:2px;background:var(--border2);
+  margin:0 auto 20px;
+}
+.settings-title{font-size:16px;font-weight:800;color:var(--white);margin-bottom:16px}
+.setting-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 0;border-bottom:1px solid var(--border);
+}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:13px;font-weight:600;color:var(--white)}
+.setting-sub{font-size:11px;color:var(--muted2);margin-top:2px}
+.setting-input{
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  background:var(--s3);border:1px solid var(--border2);color:var(--white);
+  padding:7px 10px;border-radius:6px;outline:none;width:180px;
+}
+.setting-input:focus{border-color:var(--blue)}
+.setting-select{
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  background:var(--s3);border:1px solid var(--border2);color:var(--white);
+  padding:7px 10px;border-radius:6px;outline:none;
+}
+.save-btn{
+  width:100%;padding:12px;background:var(--blue);color:var(--white);
+  border:none;border-radius:10px;font-family:'Outfit',sans-serif;
+  font-size:14px;font-weight:700;cursor:pointer;margin-top:16px;
+  transition:all .15s;
+}
+.save-btn:hover{background:#5a9eff}
+
+/* ══ OVERVIEW ════════════════════════════════ */
+.ov-wrap{padding:16px}
+.ov-title{font-size:18px;font-weight:800;color:var(--white);letter-spacing:-.3px;margin-bottom:4px}
+.ov-sub{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted2);margin-bottom:14px;letter-spacing:.5px}
+.ov-status-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.ov-pill{
+  display:flex;align-items:center;gap(6px);gap:6px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  padding:5px 10px;border-radius:20px;border:1px solid;
+}
+.pill-red{background:rgba(255,61,90,.1);color:var(--red);border-color:rgba(255,61,90,.25)}
+.pill-yellow{background:rgba(255,201,74,.1);color:var(--yellow);border-color:rgba(255,201,74,.25)}
+.pill-green{background:rgba(0,224,144,.1);color:var(--green);border-color:rgba(0,224,144,.25)}
+
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:20px}
+.ov-card{
+  background:var(--s2);border:1px solid var(--border);border-radius:12px;
+  padding:12px;cursor:pointer;transition:all .2s;
+  border-bottom:3px solid transparent;position:relative;overflow:hidden;
+}
+.ov-card.tight{border-bottom-color:var(--red)}
+.ov-card.watch{border-bottom-color:var(--yellow)}
+.ov-card.normal{border-bottom-color:var(--green)}
+.ov-card:hover,.ov-card:active{transform:translateY(-2px);border-color:var(--border2)}
+.ov-card-icon{font-size:24px;margin-bottom:6px}
+.ov-card-name{font-size:12px;font-weight:700;color:var(--white)}
+.ov-card-price{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;margin-top:4px}
+.ov-card-status{font-size:10px;font-weight:600;margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+
+/* ══ ALERTS SECTION ══════════════════════════ */
+.section-title{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:1.5px;text-transform:uppercase;color:var(--muted2);
+  margin-bottom:10px;display:flex;align-items:center;gap:6px;
+}
+.section-title::before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--blue);box-shadow:0 0 5px var(--blue)}
+.alert-card{
+  background:var(--s2);border:1px solid var(--border);border-radius:10px;
+  padding:12px;margin-bottom:8px;
+}
+.alert-header{display:flex;align-items:center;gap(8px);gap:8px;margin-bottom:8px}
+.alert-header-icon{font-size:16px}
+.alert-header-name{font-size:13px;font-weight:700;color:var(--white);flex:1}
+.alert-badge{
+  font-family:'JetBrains Mono',monospace;font-size:9px;
+  padding:2px 7px;border-radius:3px;letter-spacing:.5px;font-weight:700;
+}
+.badge-tight{background:rgba(255,61,90,.2);color:var(--red);border:1px solid rgba(255,61,90,.3)}
+.badge-watch{background:rgba(255,201,74,.2);color:var(--yellow);border:1px solid rgba(255,201,74,.3)}
+.alert-row{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.alert-row:last-child{border-bottom:none}
+.alert-row-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.alert-row-text{font-size:11px;color:var(--text);line-height:1.5}
+.alert-time{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);margin-top:2px}
+
+/* ══ DETAIL VIEW ═════════════════════════════ */
+.det-wrap{padding:16px;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.det-hero{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.det-hero-left{display:flex;align-items:flex-start;gap:12px}
+.det-icon{font-size:40px;line-height:1}
+.det-name{font-size:22px;font-weight:800;color:var(--white);letter-spacing:-.5px}
+.det-ticker{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted2);margin-top:3px;letter-spacing:.5px}
+.det-price-wrap{text-align:right}
+.det-price{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;color:var(--white)}
+.det-chg{font-family:'JetBrains Mono',monospace;font-size:12px;margin-top:3px}
+.chg-up{color:var(--green)}
+.chg-down{color:var(--red)}
+.det-source{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);margin-top:2px}
+
+.status-strip{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;border-radius:8px;margin-bottom:14px;border:1px solid;
+}
+.strip-tight{background:rgba(255,61,90,.07);border-color:rgba(255,61,90,.2)}
+.strip-watch{background:rgba(255,201,74,.07);border-color:rgba(255,201,74,.2)}
+.strip-normal{background:rgba(0,224,144,.07);border-color:rgba(0,224,144,.2)}
+.strip-icon{font-size:18px}
+.strip-text{flex:1;font-size:12px;font-weight:600;color:var(--white)}
+.strip-badge{font-family:'JetBrains Mono',monospace;font-size:9px;padding:2px 8px;border-radius:3px;letter-spacing:1px}
+
+/* metrics grid */
+.metrics-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+@media(min-width:500px){.metrics-grid{grid-template-columns:repeat(4,1fr)}}
+.metric-card{
+  background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:12px;
+}
+.m-label{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px}
+.m-val{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;color:var(--white)}
+.m-unit{font-size:10px;color:var(--muted2);margin-top:2px}
+.m-bar{height:3px;background:var(--border2);border-radius:2px;margin-top:8px;overflow:hidden}
+.m-fill{height:100%;border-radius:2px;transition:width 1s ease}
+.m-crit-label{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--red);margin-top:3px;letter-spacing:.5px}
+
+/* chart */
+.chart-card{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px}
+.chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.chart-title{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted2);letter-spacing:1px;text-transform:uppercase}
+.chart-tabs{display:flex;gap:4px}
+.chart-tab{
+  font-family:'JetBrains Mono',monospace;font-size:9px;padding:3px 8px;
+  border-radius:4px;border:1px solid var(--border);background:none;
+  color:var(--muted);cursor:pointer;transition:all .12s;
+}
+.chart-tab.active{background:rgba(61,142,255,.15);color:var(--blue);border-color:rgba(61,142,255,.3)}
+.chart-wrap{position:relative;height:140px}
+canvas{width:100%!important;height:140px!important}
+
+/* two col layout */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+@media(max-width:480px){.two-col{grid-template-columns:1fr}}
+
+/* panel */
+.panel{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:12px}
+.panel-title{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted2);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:5px}
+.panel-title em{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--blue);box-shadow:0 0 5px var(--blue);flex-shrink:0}
+
+/* fx table */
+.fx-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.fx-row:last-child{border-bottom:none}
+.fx-pair{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--white)}
+.fx-dir{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;min-width:55px;text-align:center}
+.fx-dir.up{color:var(--green)}
+.fx-dir.down{color:var(--red)}
+.fx-dir.watch{color:var(--yellow)}
+.fx-why{font-size:10px;color:var(--muted2);text-align:right;max-width:100px}
+
+/* AI panel */
+.ai-card{
+  background:var(--s1);border:1px solid var(--border2);border-radius:10px;
+  padding:14px;margin-bottom:14px;position:relative;overflow:hidden;
+}
+.ai-card::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--blue),var(--purple),transparent);
+}
+.ai-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ai-label{
+  display:flex;align-items:center;gap:6px;
+  font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--blue);letter-spacing:1.5px;text-transform:uppercase;
+}
+.ai-model{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted)}
+.ai-text{font-size:12px;line-height:1.8;color:var(--text);min-height:48px}
+.ai-loading{display:flex;align-items:center;gap:8px;color:var(--muted2);font-style:italic;font-size:12px}
+.dots span{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--blue);margin:0 2px;animation:db 1.2s infinite}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes db{0%,80%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-5px);opacity:1}}
+.ai-signals{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.signal-chip{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  padding:3px 9px;border-radius:4px;border:1px solid;
+}
+.signal-up{background:rgba(0,224,144,.1);color:var(--green);border-color:rgba(0,224,144,.25)}
+.signal-down{background:rgba(255,61,90,.1);color:var(--red);border-color:rgba(255,61,90,.25)}
+.signal-watch{background:rgba(255,201,74,.1);color:var(--yellow);border-color:rgba(255,201,74,.25)}
+
+/* refresh btn */
+.refresh-fab{
+  position:fixed;right:16px;bottom:calc(20px + var(--safe-bottom));
+  width:48px;height:48px;border-radius:50%;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  border:none;color:white;font-size:20px;cursor:pointer;
+  box-shadow:0 8px 24px rgba(61,142,255,.4);
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .2s,box-shadow .2s;z-index:40;
+}
+.refresh-fab:hover{transform:scale(1.1);box-shadow:0 10px 28px rgba(61,142,255,.5)}
+.refresh-fab:active{transform:scale(.95)}
+.refresh-fab.spinning{animation:spinBtn 1s linear infinite}
+@keyframes spinBtn{to{transform:rotate(360deg)}}
+
+/* loading overlay */
+.loading-overlay{
+  position:fixed;inset:0;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:500;transition:opacity .4s;
+}
+.loading-overlay.fade{opacity:0;pointer-events:none}
+.loading-logo{font-size:28px;font-weight:900;color:var(--white);margin-bottom:6px}
+.loading-logo em{color:var(--green);font-style:normal}
+.loading-bar{width:200px;height:3px;background:var(--border2);border-radius:2px;overflow:hidden;margin-top:20px}
+.loading-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:2px;animation:loadFill 1.5s ease forwards}
+@keyframes loadFill{from{width:0}to{width:100%}}
+.loading-status{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted2);margin-top:10px;letter-spacing:.5px}
+
+/* toast */
+.toast{
+  position:fixed;top:calc(70px + var(--safe-top));left:50%;
+  transform:translateX(-50%) translateY(-10px);
+  background:var(--s3);border:1px solid var(--border2);
+  border-radius:8px;padding:9px 16px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--white);
+  z-index:300;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* empty state */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:70vh;text-align:center;padding:20px}
+.empty-icon{font-size:56px;opacity:.3;margin-bottom:16px}
+.empty h3{font-size:18px;font-weight:700;color:var(--white);margin-bottom:8px}
+.empty p{font-size:13px;color:var(--muted2);line-height:1.6;max-width:280px}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-logo">Commodi<em>Track</em></div>
+  <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted2);margin-top:4px;letter-spacing:1px">SUPPLY INTELLIGENCE</div>
+  <div class="loading-bar"><div class="loading-fill"></div></div>
+  <div class="loading-status" id="loading-status">Initialising...</div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <div class="install-content">
+    <div class="install-icon">📲</div>
+    <div class="install-text">
+      <h3>Install CommodiTrack</h3>
+      <p>Add to home screen for instant access</p>
+    </div>
+  </div>
+  <div class="install-actions">
+    <button class="btn-install" id="btn-install">Install App</button>
+    <button class="btn-dismiss" onclick="dismissInstall()">Later</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="live-dot" id="live-dot"></div>
+    <div class="app-logo">Commodi<em>Track</em></div>
+  </div>
+  <div class="topbar-right">
+    <div class="clock" id="clock"></div>
+    <button class="icon-btn" onclick="showSettings()" title="Settings">⚙️</button>
+    <button class="icon-btn" id="overview-btn" onclick="showOverview()" title="Overview">⊞</button>
+  </div>
+</div>
+
+<!-- SHELL -->
+<div class="shell">
+  <nav class="sidebar" id="sidebar"></nav>
+  <div class="content" id="content"></div>
+</div>
+
+<!-- FAB -->
+<button class="refresh-fab" id="fab" onclick="refreshAll()" title="Refresh">↻</button>
+
+<!-- SETTINGS SHEET -->
+<div class="settings-panel" id="settings-panel" onclick="if(event.target===this)closeSettings()">
+  <div class="settings-sheet">
+    <div class="sheet-handle"></div>
+    <div class="settings-title">⚙️ Settings</div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Commodity API Key</div>
+        <div class="setting-sub">omkar.cloud · Alpha Vantage · OilPriceAPI (free tiers available)</div>
+      </div>
+    </div>
+    <div style="margin-bottom:8px">
+      <input class="setting-input" id="api-key-input" style="width:100%" placeholder="Paste your API key here...">
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Data Provider</div>
+        <div class="setting-sub">Select which API to connect to</div>
+      </div>
+      <select class="setting-select" id="provider-select">
+        <option value="omkar">omkar.cloud (free, 5k/mo)</option>
+        <option value="alphavantage">Alpha Vantage (free tier)</option>
+        <option value="demo">Demo Mode (simulated)</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Refresh Interval</div>
+        <div class="setting-sub">How often prices update</div>
+      </div>
+      <select class="setting-select" id="refresh-select">
+        <option value="30">30 seconds</option>
+        <option value="60" selected>1 minute</option>
+        <option value="300">5 minutes</option>
+        <option value="900">15 minutes</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Alert Notifications</div>
+        <div class="setting-sub">Push alerts for supply status changes</div>
+      </div>
+      <button class="chart-tab" id="notif-btn" onclick="toggleNotifications()" style="padding:6px 12px">Enable</button>
+    </div>
+
+    <div style="margin-top:8px;padding:12px;background:var(--s3);border-radius:8px;border:1px solid var(--border)">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted2);letter-spacing:1px;margin-bottom:6px">GET A FREE API KEY</div>
+      <div style="font-size:11px;color:var(--text);line-height:1.7">
+        1. Visit <strong style="color:var(--blue)">omkar.cloud</strong> → sign up → copy API key<br>
+        2. Paste above → select omkar.cloud provider<br>
+        3. 5,000 free requests/month — covers 8 commodities refreshing every 30 min
+      </div>
+    </div>
+
+    <button class="save-btn" onclick="saveSettings()">Save & Reconnect</button>
+  </div>
+</div>
+
+<script>
+// ══ CONFIG ════════════════════════════════════════════════════
+const COMMODITIES = [
+  {id:'crude',icon:'🛢️',name:'Crude Oil',ticker:'WTI',sector:'Energy',
+   omkarName:'crude_oil',avSymbol:'WTI',unit:'bbl',basePrice:78.4,vol:3.2,
+   metrics:[
+     {l:'OPEC Output',u:'M bpd',b:26.8,range:[24,30],crit:25},
+     {l:'US Inventories',u:'M bbl',b:430,range:[380,500],crit:400},
+     {l:'SPR Level',u:'M bbl',b:365,range:[340,420],crit:350},
+     {l:'Rig Count',u:'rigs',b:485,range:[440,560],crit:450},
+   ],
+   fx:[{p:'USD/CAD',d:'up',r:'Net exporter'},{p:'USD/NOK',d:'up',r:'Petrocurrency'},{p:'USD/JPY',d:'down',r:'Energy importer'},{p:'EUR/USD',d:'down',r:'Energy importer'}],
+   alerts:['OPEC+ production meeting imminent','Strait of Hormuz vessel incident','US rig count decline 3rd week','IEA demand forecast revised up']},
+  {id:'natgas',icon:'🔥',name:'Nat. Gas',ticker:'HenryHub',sector:'Energy',
+   omkarName:'natural_gas',avSymbol:'NATURAL_GAS',unit:'MMBtu',basePrice:2.65,vol:0.4,
+   metrics:[
+     {l:'US Storage',u:'Bcf',b:2180,range:[1600,3800],crit:1800},
+     {l:'LNG Exports',u:'Bcf/d',b:13.8,range:[11,15],crit:12},
+     {l:'EU Storage',u:'%',b:68,range:[40,100],crit:55},
+     {l:'Production',u:'Bcf/d',b:101,range:[88,108],crit:90},
+   ],
+   fx:[{p:'AUD/USD',d:'up',r:'LNG exporter'},{p:'EUR/USD',d:'down',r:'LNG importer'},{p:'USD/JPY',d:'down',r:'LNG importer'}],
+   alerts:['EU storage below 5yr average','LNG terminal maintenance','Cold snap forecast','Winter demand surge imminent']},
+  {id:'gold',icon:'🥇',name:'Gold',ticker:'COMEX',sector:'Precious',
+   omkarName:'gold',avSymbol:'GOLD',unit:'troy oz',basePrice:2340,vol:45,
+   metrics:[
+     {l:'Mine Output',u:'t/qtr',b:920,range:[820,980],crit:860},
+     {l:'CB Purchases',u:'t/qtr',b:290,range:[180,380],crit:150},
+     {l:'ETF Holdings',u:'M oz',b:87,range:[75,105],crit:78},
+     {l:'Recycling',u:'t/qtr',b:310,range:[240,400],crit:250},
+   ],
+   fx:[{p:'AUD/USD',d:'up',r:'#2 producer'},{p:'USD/ZAR',d:'down',r:'Major producer'},{p:'USD',d:'down',r:'Inverse USD'}],
+   alerts:['Central bank buying record high','SA load-shedding halts mining','AISC above $1,400/oz','ETF inflows surge']},
+  {id:'copper',icon:'🪵',name:'Copper',ticker:'LME',sector:'Metals',
+   omkarName:'copper',avSymbol:'COPPER',unit:'tonne',basePrice:9240,vol:280,
+   metrics:[
+     {l:'LME Stocks',u:'k tonnes',b:118,range:[60,200],crit:80},
+     {l:'Escondida',u:'kt/mo',b:98,range:[80,115],crit:85},
+     {l:'SHFE Stocks',u:'k tonnes',b:265,range:[140,420],crit:160},
+     {l:'TC/RC Margin',u:'$/t',b:24,range:[5,60],crit:15},
+   ],
+   fx:[{p:'AUD/USD',d:'up',r:'Major exporter'},{p:'USD/CLP',d:'down',r:'Chile #1 producer'},{p:'USD/CNH',d:'down',r:'46% of demand'}],
+   alerts:['Escondida union vote imminent','Las Bambas blockade continues','LME drawdown accelerating','Water rights injunction filed']},
+  {id:'wheat',icon:'🌾',name:'Wheat',ticker:'CBOT',sector:'Agri',
+   omkarName:'wheat',avSymbol:'WHEAT',unit:'bushel',basePrice:5.82,vol:0.35,
+   metrics:[
+     {l:'World Stocks',u:'M tonnes',b:268,range:[240,310],crit:250},
+     {l:'US Crop Rating',u:'%',b:51,range:[28,75],crit:35},
+     {l:'Black Sea Ex.',u:'M t/mo',b:8.2,range:[4,12],crit:5},
+     {l:'Russia Quota',u:'M tonnes',b:24,range:[10,35],crit:15},
+   ],
+   fx:[{p:'USD/CAD',d:'down',r:'#3 exporter'},{p:'AUD/USD',d:'up',r:'#2 exporter'},{p:'USD/EGP',d:'up',r:'#1 importer'}],
+   alerts:['Ukraine port corridor threatened','US Plains drought worsening','Russia quota cut signalled','Australian harvest upgraded']},
+  {id:'iron',icon:'⛏️',name:'Iron Ore',ticker:'SGX',sector:'Metals',
+   omkarName:'iron_ore',avSymbol:'IRON_ORE',unit:'tonne',basePrice:114,vol:8,
+   metrics:[
+     {l:'Port Hedland',u:'M t/mo',b:48.2,range:[38,56],crit:42},
+     {l:'China Port Stk',u:'M tonnes',b:138,range:[100,175],crit:110},
+     {l:'Blast Furn.',u:'%',b:74,range:[60,88],crit:65},
+     {l:'Vale Output',u:'M t/qtr',b:82,range:[68,95],crit:72},
+   ],
+   fx:[{p:'AUD/USD',d:'up',r:'60% of supply'},{p:'USD/BRL',d:'up',r:'Vale revenues'},{p:'USD/CNH',d:'down',r:'China demand'}],
+   alerts:['Pilbara cyclone warning','China steel cap reinstated','Vale output beats estimates','Property stimulus disappoints']},
+  {id:'coffee',icon:'☕',name:'Coffee',ticker:'ICE',sector:'Softs',
+   omkarName:'coffee',avSymbol:'COFFEE',unit:'lb',basePrice:1.84,vol:0.12,
+   metrics:[
+     {l:'Brazil Crop',u:'M bags',b:66,range:[48,80],crit:52},
+     {l:'ICE Inventory',u:'k bags',b:740,range:[400,1200],crit:500},
+     {l:'Vietnam Harv.',u:'M bags',b:28,range:[22,34],crit:24},
+     {l:'Colombia',u:'M bags/yr',b:12.8,range:[10,15],crit:11},
+   ],
+   fx:[{p:'USD/BRL',d:'down',r:'#1 Arabica'},{p:'USD/VND',d:'up',r:'Robusta disrupted'},{p:'USD/COP',d:'up',r:'Crop damage'}],
+   alerts:['Frost warning Minas Gerais','Brazil off-year cycle','La Roya spreading Colombia','ICE certified stocks low']},
+  {id:'soybeans',icon:'🫘',name:'Soybeans',ticker:'CBOT',sector:'Agri',
+   omkarName:'soybean',avSymbol:'CORN',unit:'bushel',basePrice:11.45,vol:0.55,
+   metrics:[
+     {l:'Brazil Harvest',u:'M tonnes',b:152,range:[120,165],crit:130},
+     {l:'US End.Stocks',u:'M bu',b:280,range:[170,420],crit:200},
+     {l:'China Imports',u:'M tonnes',b:95,range:[82,108],crit:85},
+     {l:'Argentina',u:'M tonnes',b:48,range:[32,58],crit:36},
+   ],
+   fx:[{p:'USD/BRL',d:'down',r:'#1 exporter'},{p:'AUD/USD',d:'up',r:'Commodity cycle'},{p:'USD/ARS',d:'up',r:'Export taxes'}],
+   alerts:['La Niña drought risk elevated','US planting behind average','China crushers cut bookings','Argentina export tax hike']},
+];
+
+const SECTORS = [...new Set(COMMODITIES.map(c=>c.sector))];
+
+// ══ STATE ═════════════════════════════════════════════════════
+const S = {
+  prices:{},prevPrices:{},metrics:{},status:{},alerts:{},
+  aiCache:{},fxCache:{},history:{},
+  active:null,view:'overview',
+  settings:{
+    apiKey: localStorage.getItem('ctrack_apikey')||'',
+    provider: localStorage.getItem('ctrack_provider')||'demo',
+    refreshInterval: parseInt(localStorage.getItem('ctrack_refresh')||'60'),
+  },
+  loading:false,installPrompt:null,refreshTimer:null,
+};
+
+// ══ DATA LAYER ════════════════════════════════════════════════
+function simPrice(c) {
+  const prev = S.prices[c.id] || c.basePrice;
+  return Math.max(c.basePrice*0.8, prev + (Math.random()-.48)*c.vol);
+}
+function simMetrics(c) {
+  return c.metrics.map((m,i) => {
+    const prev = S.metrics[c.id]?.[i]?.value ?? m.b;
+    const range = m.range[1]-m.range[0];
+    const v = Math.min(m.range[1], Math.max(m.range[0], prev + (Math.random()-.48)*range*0.03));
+    const pct = (v-m.range[0])/(m.range[1]-m.range[0]);
+    return {label:m.l,unit:m.u,value:v,pct,isCrit:v<=m.crit,base:m.b,range:m.range};
+  });
+}
+function calcStatus(c) {
+  const m = S.metrics[c.id]||[];
+  const n = m.filter(x=>x.isCrit).length;
+  return n>=2?'tight':n===1?'watch':'normal';
+}
+function simAlerts(c) {
+  return c.alerts.slice().sort(()=>Math.random()-.5).slice(0,3).map((t,i)=>({
+    text:t,
+    type:i===0?(Math.random()>.5?'tight':'watch'):(Math.random()>.6?'watch':'normal'),
+    time:`${Math.floor(Math.random()*47)+1}h ago`,
+  }));
+}
+
+async function fetchLivePrice(c) {
+  const {apiKey,provider} = S.settings;
+  if (!apiKey || provider==='demo') return null;
+  try {
+    if (provider==='omkar') {
+      const r = await fetch(`https://commodity-price-api.omkar.cloud/commodity-price?name=${c.omkarName}`,
+        {headers:{'API-Key':apiKey},signal:AbortSignal.timeout(5000)});
+      if (!r.ok) return null;
+      const d = await r.json();
+      return d.price_usd||null;
+    }
+    if (provider==='alphavantage') {
+      const r = await fetch(`https://www.alphavantage.co/query?function=COMMODITY&symbol=${c.avSymbol}&interval=monthly&apikey=${apiKey}`,
+        {signal:AbortSignal.timeout(5000)});
+      if (!r.ok) return null;
+      const d = await r.json();
+      const data = d.data;
+      return data && data.length ? parseFloat(data[0].value) : null;
+    }
+  } catch { return null; }
+  return null;
+}
+
+async function loadCommodityData(c) {
+  S.prevPrices[c.id] = S.prices[c.id] || c.basePrice;
+  const live = await fetchLivePrice(c);
+  S.prices[c.id] = live ?? simPrice(c);
+  S.metrics[c.id] = simMetrics(c);
+  S.status[c.id] = calcStatus(c);
+  S.alerts[c.id] = simAlerts(c);
+  updateHistory(c.id, S.prices[c.id]);
+  delete S.aiCache[c.id];
+}
+
+function updateHistory(id, price) {
+  if (!S.history[id]) {
+    const c = COMMODITIES.find(x=>x.id===id);
+    S.history[id] = Array.from({length:30}, (_,i) => {
+      const t = (i/30-.5)*c.vol*8;
+      return c.basePrice + t + (Math.random()-.5)*c.vol;
+    });
+  }
+  S.history[id].push(price);
+  if (S.history[id].length>60) S.history[id].shift();
+}
+
+// ══ AI ════════════════════════════════════════════════════════
+async function getAI(c) {
+  if (S.aiCache[c.id]) return S.aiCache[c.id];
+  const m = S.metrics[c.id]||[];
+  const mTxt = m.map(x=>`${x.label}: ${x.value>100?x.value.toFixed(0):x.value.toFixed(2)} ${x.unit}${x.isCrit?' (CRITICAL)':''}`).join(', ');
+  const aTxt = (S.alerts[c.id]||[]).map(a=>a.text).join('; ');
+  const prompt = `You are a commodity supply analyst. Analyze ${c.name} supply conditions.
+Price: ${fmtPrice(c, S.prices[c.id]||c.basePrice)} | Status: ${(S.status[c.id]||'normal').toUpperCase()}
+Metrics: ${mTxt} | Alerts: ${aTxt}
+Write 3 sharp sentences: current supply situation with specific numbers, key risk, forex implication. No bullets/headers.`;
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const d = await r.json();
+    const text = d.content?.[0]?.text||'Analysis unavailable.';
+
+    const fxPrompt = `${c.name} supply is ${S.status[c.id]||'normal'}. List 4 forex signals as: PAIR|UP/DOWN/WATCH|reason. One per line, no other text.`;
+    const r2 = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:fxPrompt}]})
+    });
+    const d2 = await r2.json();
+    const signals = (d2.content?.[0]?.text||'').trim().split('\n')
+      .filter(l=>l.includes('|')).map(l=>{const[p,dir,...r]=l.split('|');return{p:p.trim(),d:dir.trim().toLowerCase(),r:r.join('|').trim()}});
+
+    S.aiCache[c.id] = {text, signals};
+    return S.aiCache[c.id];
+  } catch {
+    return {text:'Unable to fetch AI analysis. Check API connection.',signals:[]};
+  }
+}
+
+// ══ FORMATTING ═══════════════════════════════════════════════
+function fmtPrice(c, v) {
+  if (!v) return '—';
+  if (v>1000) return '$'+v.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  if (v>10) return '$'+v.toFixed(2);
+  return '$'+v.toFixed(4);
+}
+function fmtChg(curr, prev) {
+  if (!curr||!prev) return null;
+  return ((curr-prev)/prev*100).toFixed(2);
+}
+
+// ══ CHART ═════════════════════════════════════════════════════
+function drawChart(id, data, color) {
+  const canvas = document.getElementById('chart-'+id);
+  if (!canvas||!data||data.length<2) return;
+  const W = canvas.offsetWidth, H = 140;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const min = Math.min(...data)*.998, max = Math.max(...data)*1.002;
+  const pts = data.map((v,i)=>({
+    x:(i/(data.length-1))*W,
+    y:H-((v-min)/(max-min))*(H-20)-10
+  }));
+  // grid
+  ctx.strokeStyle='rgba(255,255,255,.04)';ctx.lineWidth=1;
+  for(let i=0;i<=3;i++){const y=10+(i/3)*(H-20);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  // fill
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,color+'35');grad.addColorStop(1,color+'00');
+  ctx.beginPath();ctx.moveTo(pts[0].x,H);
+  pts.forEach(p=>ctx.lineTo(p.x,p.y));
+  ctx.lineTo(pts[pts.length-1].x,H);ctx.fillStyle=grad;ctx.fill();
+  // line
+  ctx.beginPath();pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+  // last dot
+  const l=pts[pts.length-1];
+  ctx.beginPath();ctx.arc(l.x,l.y,6,0,Math.PI*2);ctx.fillStyle=color+'30';ctx.fill();
+  ctx.beginPath();ctx.arc(l.x,l.y,3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+}
+
+// ══ RENDER SIDEBAR ════════════════════════════════════════════
+function renderSidebar() {
+  let html='';
+  SECTORS.forEach(sec=>{
+    const items=COMMODITIES.filter(c=>c.sector===sec);
+    html+=`<div class="sb-section"><div class="sb-section-label">${sec}</div>`;
+    items.forEach(c=>{
+      const st=S.status[c.id]||'load';
+      const chg=fmtChg(S.prices[c.id],S.prevPrices[c.id]||c.basePrice);
+      const chgColor=chg>0?'var(--green)':'var(--red)';
+      html+=`<div class="sb-item ${S.active===c.id?'active':''}" onclick="selectComm('${c.id}')">
+        <div class="sb-emoji">${c.icon}</div>
+        <div class="sb-text">
+          <div class="sb-name">${c.name}</div>
+          <div class="sb-chg" style="color:${chg!=null?chgColor:'var(--muted)'}">
+            ${chg!=null?(chg>0?'▲':'▼')+Math.abs(chg)+'%':'loading...'}
+          </div>
+        </div>
+        <div class="sb-dot dot-${st}"></div>
+      </div>`;
+    });
+    html+='</div>';
+  });
+  document.getElementById('sidebar').innerHTML=html;
+}
+
+// ══ OVERVIEW ══════════════════════════════════════════════════
+function renderOverview() {
+  S.active=null;S.view='overview';
+  const tight=COMMODITIES.filter(c=>S.status[c.id]==='tight').length;
+  const watch=COMMODITIES.filter(c=>S.status[c.id]==='watch').length;
+  const normal=COMMODITIES.filter(c=>S.status[c.id]==='normal').length;
+
+  let html=`<div class="ov-wrap">
+    <div class="ov-title">Supply Dashboard</div>
+    <div class="ov-sub">LAST UPDATE: ${new Date().toUTCString().slice(0,25).toUpperCase()}</div>
+    <div class="ov-status-row">
+      ${tight?`<div class="ov-pill pill-red">🔴 ${tight} TIGHT</div>`:''}
+      ${watch?`<div class="ov-pill pill-yellow">🟡 ${watch} WATCH</div>`:''}
+      ${normal?`<div class="ov-pill pill-green">🟢 ${normal} NORMAL</div>`:''}
+    </div>
+    <div class="ov-grid">
+      ${COMMODITIES.map(c=>{
+        const st=S.status[c.id]||'normal';
+        const p=S.prices[c.id];
+        const chg=fmtChg(p,S.prevPrices[c.id]||c.basePrice);
+        const chgColor=chg>0?'var(--green)':'var(--red)';
+        const stLabel={tight:'⚠ TIGHT',watch:'◉ WATCH',normal:'✓ NORMAL'}[st]||'◌ ...';
+        const stColor={tight:'var(--red)',watch:'var(--yellow)',normal:'var(--green)'}[st]||'var(--muted)';
+        return `<div class="ov-card ${st}" onclick="selectComm('${c.id}')">
+          <div class="ov-card-icon">${c.icon}</div>
+          <div class="ov-card-name">${c.name}</div>
+          <div class="ov-card-price" style="color:${chg!=null?chgColor:'var(--muted2)'}">${fmtPrice(c,p)}</div>
+          <div class="ov-card-status" style="color:${stColor}">${stLabel}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  // active alerts
+  const active=COMMODITIES.filter(c=>S.status[c.id]==='tight'||S.status[c.id]==='watch');
+  if (active.length) {
+    html+=`<div class="section-title">ACTIVE SUPPLY ALERTS</div>`;
+    active.forEach(c=>{
+      const st=S.status[c.id];
+      html+=`<div class="alert-card">
+        <div class="alert-header">
+          <div class="alert-header-icon">${c.icon}</div>
+          <div class="alert-header-name">${c.name}</div>
+          <div class="alert-badge ${st==='tight'?'badge-tight':'badge-watch'}">${st.toUpperCase()}</div>
+        </div>
+        ${(S.alerts[c.id]||[]).filter(a=>a.type!=='normal').map(a=>`
+          <div class="alert-row">
+            <div class="alert-row-dot" style="background:${a.type==='tight'?'var(--red)':'var(--yellow)'}"></div>
+            <div><div class="alert-row-text">${a.text}</div><div class="alert-time">${a.time}</div></div>
+          </div>`).join('')}
+      </div>`;
+    });
+  }
+  html+='</div>';
+  document.getElementById('content').innerHTML=html;
+  renderSidebar();
+}
+
+// ══ DETAIL VIEW ═══════════════════════════════════════════════
+async function renderDetail(id) {
+  const c=COMMODITIES.find(x=>x.id===id);
+  if (!c) return;
+  S.active=id;S.view='detail';
+  const p=S.prices[id]||c.basePrice;
+  const prev=S.prevPrices[id]||c.basePrice;
+  const chg=fmtChg(p,prev);
+  const st=S.status[id]||'normal';
+  const metrics=S.metrics[id]||c.metrics.map(m=>({label:m.l,unit:m.u,value:m.b,pct:.5,isCrit:false}));
+  const alerts=S.alerts[id]||[];
+  const chartColor=st==='tight'?'#ff3d5a':st==='watch'?'#ffc94a':'#00e090';
+  const stripCls={tight:'strip-tight',watch:'strip-watch',normal:'strip-normal'}[st];
+  const stripIcon={tight:'⚠',watch:'◉',normal:'✓'}[st];
+  const stripText={tight:'Supply Tight — Critical metrics breached',watch:'Monitoring — Threshold approaching',normal:'Supply Normal — All metrics healthy'}[st];
+  const liveTag=S.settings.provider!=='demo'&&S.settings.apiKey?'<span style="color:var(--green);font-size:9px;font-family:JetBrains Mono,monospace"> ● LIVE</span>':'<span style="color:var(--muted);font-size:9px;font-family:JetBrains Mono,monospace"> ○ DEMO</span>';
+
+  document.getElementById('content').innerHTML=`<div class="det-wrap">
+    <div class="det-hero">
+      <div class="det-hero-left">
+        <div class="det-icon">${c.icon}</div>
+        <div>
+          <div class="det-name">${c.name}</div>
+          <div class="det-ticker">${c.ticker} · ${c.sector} · ${c.unit}</div>
+        </div>
+      </div>
+      <div class="det-price-wrap">
+        <div class="det-price">${fmtPrice(c,p)}</div>
+        <div class="det-chg ${chg>=0?'chg-up':'chg-down'}">${chg>=0?'▲':'▼'} ${Math.abs(chg)}%</div>
+        <div class="det-source">${c.ticker}${liveTag}</div>
+      </div>
+    </div>
+
+    <div class="status-strip ${stripCls}">
+      <div class="strip-icon">${stripIcon}</div>
+      <div class="strip-text">${stripText}</div>
+      <div class="strip-badge badge-${st}">${st.toUpperCase()}</div>
+    </div>
+
+    <div class="metrics-grid">
+      ${metrics.map(m=>{
+        const v=m.value>100?m.value.toFixed(0):m.value.toFixed(2);
+        const fillC=m.isCrit?'var(--red)':m.pct>.65?'var(--green)':'var(--yellow)';
+        return `<div class="metric-card">
+          <div class="m-label">${m.label}</div>
+          <div class="m-val" style="color:${m.isCrit?'var(--red)':'var(--white)'}">${v}</div>
+          <div class="m-unit">${m.unit}</div>
+          <div class="m-bar"><div class="m-fill" style="width:${m.pct*100}%;background:${fillC}"></div></div>
+          ${m.isCrit?'<div class="m-crit-label">⚠ CRITICAL</div>':''}
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">PRICE HISTORY</div>
+        <div class="chart-tabs">
+          <button class="chart-tab active" onclick="this.parentNode.querySelectorAll('.chart-tab').forEach(b=>b.classList.remove('active'));this.classList.add('active')">30D</button>
+          <button class="chart-tab" onclick="this.parentNode.querySelectorAll('.chart-tab').forEach(b=>b.classList.remove('active'));this.classList.add('active')">60D</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-${id}"></canvas></div>
+    </div>
+
+    <div class="ai-card" id="ai-card-${id}">
+      <div class="ai-header">
+        <div class="ai-label">✦ <span>AI SUPPLY ANALYSIS</span></div>
+        <div class="ai-model">claude · live</div>
+      </div>
+      <div class="ai-text ai-loading" id="ai-text-${id}">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <span>Analysing supply conditions...</span>
+      </div>
+      <div id="ai-signals-${id}" class="ai-signals" style="display:none"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-title"><em></em>SUPPLY ALERTS</div>
+        ${alerts.map(a=>`
+          <div class="alert-row">
+            <div class="alert-row-dot" style="background:${a.type==='tight'?'var(--red)':a.type==='watch'?'var(--yellow)':'var(--green)'}"></div>
+            <div><div class="alert-row-text">${a.text}</div><div class="alert-time">${a.time}</div></div>
+          </div>`).join('')}
+      </div>
+      <div class="panel">
+        <div class="panel-title"><em></em>FOREX SIGNALS</div>
+        ${c.fx.map(f=>`
+          <div class="fx-row">
+            <div class="fx-pair">${f.p}</div>
+            <div class="fx-dir ${f.d}">${f.d==='up'?'↑ UP':f.d==='down'?'↓ DOWN':'◎ WATCH'}</div>
+            <div class="fx-why">${f.r}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+
+  // chart
+  setTimeout(()=>drawChart(id, S.history[id]||[], chartColor), 50);
+
+  // AI
+  getAI(c).then(result=>{
+    const el=document.getElementById(`ai-text-${id}`);
+    const sig=document.getElementById(`ai-signals-${id}`);
+    if (el) { el.classList.remove('ai-loading'); el.textContent=result.text; }
+    if (sig && result.signals?.length) {
+      sig.style.display='flex';
+      sig.innerHTML=result.signals.map(s=>`<span class="signal-chip signal-${s.d==='up'?'up':s.d==='down'?'down':'watch'}">${s.p} ${s.d==='up'?'↑':s.d==='down'?'↓':'◎'}</span>`).join('');
+    }
+  });
+
+  renderSidebar();
+}
+
+// ══ ACTIONS ═══════════════════════════════════════════════════
+function selectComm(id) { renderDetail(id); }
+function showOverview() { renderOverview(); }
+
+async function refreshAll() {
+  const fab=document.getElementById('fab');
+  fab.classList.add('spinning');
+  S.loading=true;
+  document.getElementById('live-dot').style.background='var(--yellow)';
+  showToast('Refreshing data...');
+  await Promise.all(COMMODITIES.map(c=>loadCommodityData(c)));
+  S.loading=false;
+  document.getElementById('live-dot').style.background='var(--green)';
+  fab.classList.remove('spinning');
+  if (S.view==='overview') renderOverview();
+  else if (S.active) renderDetail(S.active);
+  else renderOverview();
+  showToast('Data updated ✓');
+}
+
+function showSettings() {
+  document.getElementById('api-key-input').value=S.settings.apiKey;
+  document.getElementById('provider-select').value=S.settings.provider;
+  document.getElementById('refresh-select').value=String(S.settings.refreshInterval);
+  document.getElementById('settings-panel').classList.add('open');
+}
+function closeSettings() { document.getElementById('settings-panel').classList.remove('open'); }
+
+function saveSettings() {
+  S.settings.apiKey=document.getElementById('api-key-input').value.trim();
+  S.settings.provider=document.getElementById('provider-select').value;
+  S.settings.refreshInterval=parseInt(document.getElementById('refresh-select').value);
+  localStorage.setItem('ctrack_apikey',S.settings.apiKey);
+  localStorage.setItem('ctrack_provider',S.settings.provider);
+  localStorage.setItem('ctrack_refresh',String(S.settings.refreshInterval));
+  closeSettings();
+  Object.keys(S.aiCache).forEach(k=>delete S.aiCache[k]);
+  refreshAll();
+  showToast('Settings saved ✓');
+  startAutoRefresh();
+}
+
+function startAutoRefresh() {
+  if (S.refreshTimer) clearInterval(S.refreshTimer);
+  S.refreshTimer=setInterval(()=>{
+    COMMODITIES.forEach(c=>{
+      if (Math.random()>.5) {
+        S.prevPrices[c.id]=S.prices[c.id];
+        S.prices[c.id]=simPrice(c);
+        updateHistory(c.id,S.prices[c.id]);
+        S.status[c.id]=calcStatus(c);
+      }
+    });
+    if (S.view==='overview') renderOverview();
+    else renderSidebar();
+  }, S.settings.refreshInterval*1000);
+}
+
+// notifications
+async function toggleNotifications() {
+  if (!('Notification' in window)) { showToast('Notifications not supported'); return; }
+  if (Notification.permission==='granted') { showToast('Notifications already enabled'); return; }
+  const perm=await Notification.requestPermission();
+  if (perm==='granted') {
+    showToast('Notifications enabled ✓');
+    document.getElementById('notif-btn').textContent='Enabled ✓';
+    document.getElementById('notif-btn').classList.add('active');
+  } else showToast('Permission denied');
+}
+
+function checkNotifyAlerts() {
+  if (Notification.permission!=='granted') return;
+  COMMODITIES.filter(c=>S.status[c.id]==='tight').forEach(c=>{
+    new Notification(`⚠ ${c.name} Supply Alert`,{
+      body:(S.alerts[c.id]||[])[0]?.text||'Critical supply metrics breached',
+      icon:'./icon-192.png',
+      badge:'./icon-192.png',
+      tag:`${c.id}-${Date.now()}`,
+    });
+  });
+}
+
+// ══ INSTALL PWA ═══════════════════════════════════════════════
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  const dismissed=localStorage.getItem('ctrack_install_dismissed');
+  if (!dismissed) {
+    setTimeout(()=>{document.getElementById('install-banner').style.display='block'},3000);
+  }
+});
+document.getElementById('btn-install').addEventListener('click',async()=>{
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const {outcome}=await deferredPrompt.userChoice;
+  if (outcome==='accepted') showToast('App installed! ✓');
+  deferredPrompt=null;
+  document.getElementById('install-banner').style.display='none';
+});
+function dismissInstall() {
+  document.getElementById('install-banner').style.display='none';
+  localStorage.setItem('ctrack_install_dismissed','1');
+}
+window.addEventListener('appinstalled',()=>{
+  document.getElementById('install-banner').style.display='none';
+  showToast('CommodiTrack installed ✓');
+});
+
+// ══ CLOCK ═════════════════════════════════════════════════════
+function updateClock() {
+  const now=new Date();
+  document.getElementById('clock').textContent=
+    now.toUTCString().slice(17,22)+' UTC';
+}
+setInterval(updateClock,1000);updateClock();
+
+// ══ TOAST ═════════════════════════════════════════════════════
+function showToast(msg, dur=2500) {
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),dur);
+}
+
+// ══ SERVICE WORKER ════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js')
+    .then(()=>console.log('SW registered'))
+    .catch(e=>console.warn('SW failed:',e));
+}
+
+// ══ INIT ══════════════════════════════════════════════════════
+async function init() {
+  const statusEl=document.getElementById('loading-status');
+  statusEl.textContent='Loading market data...';
+
+  // init all commodities
+  for (const c of COMMODITIES) {
+    statusEl.textContent=`Loading ${c.name}...`;
+    await loadCommodityData(c);
+    await new Promise(r=>setTimeout(r,80));
+  }
+
+  statusEl.textContent='Ready';
+  setTimeout(()=>{
+    const overlay=document.getElementById('loading-overlay');
+    overlay.classList.add('fade');
+    setTimeout(()=>overlay.remove(),400);
+    renderOverview();
+    startAutoRefresh();
+    // notify alerts after load
+    setTimeout(checkNotifyAlerts,2000);
+  },400);
+}
+
+init();
+</script>
+</body>
+</html>
